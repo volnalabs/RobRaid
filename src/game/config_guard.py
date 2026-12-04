@@ -93,7 +93,7 @@ class ConfigGuard:
             if not self._lock_path.exists():
                 return None
             try:
-                data = json.loads(self._lock_path.read_text(encoding="utf-8"))
+                data = json.loads(self._lock_path.read_text(encoding="utf-8", errors="replace"))
                 return data if isinstance(data, dict) else None
             except Exception as exc:
                 if self._logger:
@@ -455,7 +455,11 @@ class ConfigGuard:
     def _write_lock_atomic(self, payload: dict[str, Any]) -> None:
         self._lock_path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self._lock_path.with_suffix(".lock.tmp")
-        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+            errors="replace",
+        )
         os.replace(tmp, self._lock_path)
 
     def _patch_or_replace_config(self, target_path: Path, settings: GameSettings) -> None:
@@ -473,7 +477,7 @@ class ConfigGuard:
             self._patch_ini_config(target_path, settings)
 
     def _patch_json_config(self, target_path: Path, settings: GameSettings) -> None:
-        raw = target_path.read_text(encoding="utf-8-sig")
+        raw = target_path.read_text(encoding="utf-8-sig", errors="replace")
         data = json.loads(raw)
         if not isinstance(data, dict):
             raise ValueError("JSON конфиг игры должен быть объектом.")
@@ -585,7 +589,11 @@ class ConfigGuard:
             )
 
         tmp = target_path.with_suffix(target_path.suffix + ".tmp")
-        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp.write_text(
+            json.dumps(data, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+            errors="replace",
+        )
         os.replace(tmp, target_path)
 
     def _patch_ini_config(self, target_path: Path, settings: GameSettings) -> None:
@@ -731,5 +739,5 @@ class ConfigGuard:
                 new_lines.append("GraphicsQuality=0")
 
         tmp = target_path.with_suffix(target_path.suffix + ".tmp")
-        tmp.write_text(newline.join(new_lines) + newline, encoding="utf-8")
+        tmp.write_text(newline.join(new_lines) + newline, encoding="utf-8", errors="replace")
         os.replace(tmp, target_path)

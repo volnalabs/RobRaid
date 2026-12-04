@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import atexit
+import io
 import json
 import os
 import signal
@@ -875,6 +876,68 @@ class BridgeAPI:
             return {"ok": False, "message": f"Ошибка экспорта логов: {exc}"}
 
 
+def _configure_stdio_utf8() -> None:
+    """
+    Safely switch sys.stdout and sys.stderr to UTF-8 with replacement error handling.
+
+    Handles `stream is None` (PyInstaller windowed mode `console=False`) and falls back
+    to `io.TextIOWrapper` when `reconfigure()` is unavailable.
+    """
+    for attr in ("stdout", "stderr"):
+        stream = getattr(sys, attr, None)
+        if stream is None:
+            continue
+
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+                continue
+            except Exception:
+                pass
+
+        buffer = getattr(stream, "buffer", None)
+        if buffer is not None:
+            try:
+                wrapped = io.TextIOWrapper(
+                    buffer,
+                    encoding="utf-8",
+                    errors="replace",
+                    line_buffering=True,
+                )
+                setattr(sys, attr, wrapped)
+            except Exception:
+                pass
+
+
+def _safe_print(text: str, stream_name: str = "stdout") -> None:
+    """Write a line to stdout/stderr without raising on None streams or narrow encodings."""
+    stream = getattr(sys, stream_name, None)
+    if stream is None:
+        return
+    line = f"{text}\n"
+    try:
+        stream.write(line)
+        stream.flush()
+    except UnicodeEncodeError:
+        buffer = getattr(stream, "buffer", None)
+        if buffer is not None:
+            try:
+                buffer.write(line.encode("utf-8", errors="replace"))
+                buffer.flush()
+                return
+            except Exception:
+                pass
+        encoding = getattr(stream, "encoding", None) or "ascii"
+        try:
+            stream.write(line.encode(encoding, errors="replace").decode(encoding, errors="replace"))
+            stream.flush()
+        except Exception:
+            pass
+    except Exception:
+        pass
+
+
 def _install_signal_handlers(runtime: GuardRuntime) -> None:
     def _handle_sig(_signum: int, _frame: Any) -> None:
         runtime.shutdown()
@@ -890,6 +953,8 @@ def _install_signal_handlers(runtime: GuardRuntime) -> None:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
+    _configure_stdio_utf8()
+
     parser = argparse.ArgumentParser(description="RobRun Raid Guard")
     parser.add_argument(
         "--headless-check",
@@ -911,7 +976,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         runtime.start_background_services()
         state = runtime.fsm.snapshot()
         templates = runtime.detector.get_templates_status()
-        print(
+        _safe_print(
             json.dumps(
                 {
                     "ok": True,

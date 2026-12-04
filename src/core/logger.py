@@ -136,7 +136,7 @@ class AppLogger:
         target_path.parent.mkdir(parents=True, exist_ok=True)
         lines = [entry.format_line() for entry in items]
         content = "\n".join(lines) + ("\n" if lines else "")
-        target_path.write_text(content, encoding="utf-8")
+        target_path.write_text(content, encoding="utf-8", errors="replace")
         return target_path
 
     def _append_to_file_locked(self, entry: LogEntry) -> None:
@@ -146,7 +146,7 @@ class AppLogger:
                 if rotated.exists():
                     rotated.unlink(missing_ok=True)
                 self._log_file.replace(rotated)
-            with self._log_file.open("a", encoding="utf-8") as fh:
+            with self._log_file.open("a", encoding="utf-8", errors="replace") as fh:
                 fh.write(entry.format_line() + "\n")
         except OSError:
             pass

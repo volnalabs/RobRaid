@@ -438,7 +438,7 @@ class ConfigStore:
             return defaults
 
         try:
-            raw_text = self._path.read_text(encoding="utf-8")
+            raw_text = self._path.read_text(encoding="utf-8", errors="replace")
             parsed = json.loads(raw_text)
             if not isinstance(parsed, dict):
                 raise ValueError("Settings root must be a JSON object")
@@ -461,5 +461,5 @@ class ConfigStore:
         self._path.parent.mkdir(parents=True, exist_ok=True)
         tmp_path = self._path.with_suffix(".json.tmp")
         payload = json.dumps(settings.to_dict(), ensure_ascii=False, indent=2)
-        tmp_path.write_text(payload, encoding="utf-8")
+        tmp_path.write_text(payload, encoding="utf-8", errors="replace")
         os.replace(tmp_path, self._path)
