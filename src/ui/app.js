@@ -445,6 +445,7 @@
 
   function renderPairingStatus(p) {
     if (!p) return;
+    const prev = state.pairing;
     state.pairing = p;
     const box = $("pairingBox");
     const pairBtn = $("pairBtn");
@@ -458,9 +459,11 @@
     } else {
       box.classList.add("hidden");
       pairBtn.disabled = false;
-      if (p.completed && p.paired_owner_id) {
+      const justCompleted = p.completed && p.paired_owner_id && (!prev || !prev.completed);
+      const justErrored = Boolean(p.error) && (!prev || prev.error !== p.error);
+      if (justCompleted) {
         showToast(`Telegram привязан. Владелец ID: ${p.paired_owner_id}`, "ok");
-      } else if (p.error) {
+      } else if (justErrored) {
         showToast(p.error, "warn");
       }
     }

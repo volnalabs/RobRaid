@@ -264,6 +264,9 @@ class TelegramPairingManager:
                     continue
 
                 if not data.get("ok"):
+                    if data.get("error_code") == 409:
+                        self._stop_event.wait(1.0)
+                        continue
                     err_desc = str(data.get("description") or "Ошибка Telegram API")
                     with self._lock:
                         self._active = False

@@ -96,7 +96,9 @@ class PowerManager:
 
         try:
             powrprof = ctypes.windll.powrprof  # type: ignore[attr-defined]
-            result = powrprof.SetSuspendState(0, 0, 0)
+            powrprof.SetSuspendState.argtypes = [ctypes.c_bool, ctypes.c_bool, ctypes.c_bool]
+            powrprof.SetSuspendState.restype = ctypes.c_bool
+            result = powrprof.SetSuspendState(False, False, False)
             if result:
                 return True
         except Exception as exc:

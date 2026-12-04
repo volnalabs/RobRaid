@@ -54,6 +54,8 @@ class TelegramBot:
         self._lock = threading.RLock()
         self._stop_event = threading.Event()
         self._paused_event = threading.Event()
+        self._poll_idle_event = threading.Event()
+        self._poll_idle_event.set()
         self._worker: Optional[threading.Thread] = None
         self._send_session = requests.Session()
 
@@ -88,11 +90,12 @@ class TelegramBot:
             worker = self._worker
             self._worker = None
         if worker and worker.is_alive() and worker is not threading.current_thread():
-            worker.join(timeout=4.0)
+            worker.join(timeout=6.0)
 
     def pause_polling(self) -> None:
-        """Temporarily pause getUpdates (used during one-time code pairing)."""
+        """Temporarily pause getUpdates and wait for any in-flight poll to release."""
         self._paused_event.set()
+        self._poll_idle_event.wait(timeout=5.0)
 
     def resume_polling(self) -> None:
         """Resume getUpdates after pairing ends."""
@@ -389,27 +392,30 @@ class TelegramBot:
                         continue
 
                 params: dict[str, Any] = {
-                    "timeout": 15,
+                    "timeout": 4,
                     "allowed_updates": '["message"]',
                 }
                 if self._offset and self._offset > 0:
                     params["offset"] = self._offset
 
+                self._poll_idle_event.clear()
                 try:
                     resp = poll_session.get(
                         f"{base_url}/getUpdates",
                         params=params,
-                        timeout=22.0,
+                        timeout=9.0,
                     )
                     if self._stop_event.is_set() or self._paused_event.is_set():
                         continue
                     data = resp.json()
                 except requests.RequestException:
-                    self._stop_event.wait(2.5)
+                    self._stop_event.wait(2.0)
                     continue
                 except ValueError:
-                    self._stop_event.wait(2.5)
+                    self._stop_event.wait(2.0)
                     continue
+                finally:
+                    self._poll_idle_event.set()
 
                 if not data.get("ok"):
                     err_code = data.get("error_code")
@@ -428,6 +434,7 @@ class TelegramBot:
                     if isinstance(msg, dict):
                         self.process_incoming_message(msg, settings=self._config.get())
         finally:
+            self._poll_idle_event.set()
             poll_session.close()
 
     def process_incoming_message(

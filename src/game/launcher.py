@@ -209,17 +209,18 @@ class GameLauncher:
 
         def _enum_callback(hwnd: int, _lparam: int) -> bool:
             try:
-                if not user32.IsWindowVisible(hwnd):
+                hwnd_ptr = ctypes.c_void_p(hwnd)
+                if not user32.IsWindowVisible(hwnd_ptr):
                     return True
                 proc_id = ctypes.c_ulong(0)
-                user32.GetWindowThreadProcessId(hwnd, ctypes.byref(proc_id))
+                user32.GetWindowThreadProcessId(hwnd_ptr, ctypes.byref(proc_id))
                 pid_val = int(proc_id.value)
 
-                length = user32.GetWindowTextLengthW(hwnd)
+                length = user32.GetWindowTextLengthW(hwnd_ptr)
                 title = ""
                 if length > 0:
                     buf = ctypes.create_unicode_buffer(length + 1)
-                    user32.GetWindowTextW(hwnd, buf, length + 1)
+                    user32.GetWindowTextW(hwnd_ptr, buf, length + 1)
                     title = buf.value
 
                 pid_match = pid_val in target_pids
@@ -228,7 +229,7 @@ class GameLauncher:
                     return True
 
                 rect = _RECT()
-                if not user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+                if not user32.GetWindowRect(hwnd_ptr, ctypes.byref(rect)):
                     return True
                 width = rect.right - rect.left
                 height = rect.bottom - rect.top
