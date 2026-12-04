@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RobRun Raid Guard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3L4 6.5V12c0 4.8 3.4 8.5 8 9.5 4.6-1 8-4.7 8-9.5V6.5L12 3z" />
+          <path d="M9 12.2l2 2 4.2-4.4" />
+        </svg>
+        <span class="brand-title">RobRun Raid Guard</span>
+        <span class="brand-version" id="appVersion">v1.0.0</span>
+      </div>
+
+      <nav class="main-tabs" role="tablist">
+        <button class="tab-btn active" data-tab="dashboard" role="tab" aria-selected="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="8" height="8" rx="1.5" />
+            <rect x="13" y="3" width="8" height="5" rx="1.5" />
+            <rect x="13" y="10" width="8" height="11" rx="1.5" />
+            <rect x="3" y="13" width="8" height="8" rx="1.5" />
+          </svg>
+          <span>Главная</span>
+        </button>
+        <button class="tab-btn" data-tab="settings" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span>Настройки</span>
+        </button>
+        <button class="tab-btn" data-tab="logs" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h10" />
+          </svg>
+          <span>Логи</span>
+        </button>
+      </nav>
+
+      <div class="status-pill state-idle" id="headerStatusPill">
+        <span class="status-dot"></span>
+        <span id="headerStatusText">Ожидание</span>
+      </div>
+    </header>
+
+    <!-- Crash-recovery banner (hidden unless recovered on startup) -->
+    <div class="recovery-banner hidden" id="recoveryBanner">
+      <div class="recovery-banner-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 9v4M12 17h.01" />
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+        </svg>
+        <span id="recoveryBannerText"></span>
+      </div>
+      <button class="icon-close-btn" id="dismissRecoveryBtn" title="Скрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Main View Container -->
+    <main class="views-container">
+      <!-- ==================== TAB 1: DASHBOARD ==================== -->
+      <section class="tab-panel active" id="panel-dashboard">
+        <div class="dashboard-layout">
+          <!-- Primary CTA Card -->
+          <div class="cta-row">
+            <button class="btn-primary-cta" id="toggleGuardBtn">
+              <svg id="guardBtnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4" />
+              </svg>
+              <span id="guardBtnLabel">Запустить дежурство</span>
+            </button>
+            <button class="btn-pause-alerts" id="togglePauseBtn" title="Пауза / возобновление тревог">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+              <span id="pauseBtnLabel">Тревоги вкл.</span>
+            </button>
+          </div>
+
+          <!-- 4 Telemetry Tiles -->
+          <div class="telemetry-grid">
+            <div class="tile">
+              <div class="tile-head">
+                <span class="tile-label">Статус игры</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="6" width="20" height="12" rx="2" />
+                  <path d="M6 12h4M8 10v4M15 11h.01M18 13h.01" />
+                </svg>
+              </div>
+              <div class="tile-value" id="tileGameStatus">Не запущена</div>
+              <div class="tile-sub" id="tileAudioStatus">Звук: обычный</div>
+            </div>
+
+            <div class="tile">
+              <div class="tile-head">
+                <span class="tile-label">Аптайм</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+              </div>
+              <div class="tile-value mono" id="tileUptime">00:00:00</div>
+              <div class="tile-sub" id="tileLastCheck">Проверка: —</div>
+            </div>
+
+            <div class="tile">
+              <div class="tile-head">
+                <span class="tile-label">Реконнекты</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 0 0-15.5-6.3L3 8" />
+                  <path d="M3 3v5h5" />
+                  <path d="M3 12a9 9 0 0 0 15.5 6.3L21 16" />
+                  <path d="M21 21v-5h-5" />
+                </svg>
+              </div>
+              <div class="tile-value mono" id="tileReconnects">0</div>
+              <div class="tile-sub" id="tileChecksCount">Сканов: 0</div>
+            </div>
+
+            <div class="tile">
+              <div class="tile-head">
+                <span class="tile-label">Конфиг игры</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                </svg>
+              </div>
+              <div class="tile-value" id="tileConfigStatus">Оригинал</div>
+              <div class="tile-sub" id="tilePowerStatus">Анти-сон: выкл.</div>
+            </div>
+          </div>
+
+          <!-- Quick Actions Bar -->
+          <div class="quick-actions">
+            <button class="btn-action" id="quickTestTgBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 2L11 13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
+              <span>Тест ТГ</span>
+            </button>
+            <button class="btn-action" id="quickScreenshotBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+              <span>Скриншот</span>
+            </button>
+            <button class="btn-action" id="quickRestoreCfgBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+              <span>Восстановить конфиг</span>
+            </button>
+          </div>
+
+          <!-- Recent 5 Events -->
+          <div class="card recent-events-card">
+            <div class="card-header-compact">
+              <span class="card-title">Последние события</span>
+              <button class="link-btn" id="openLogsFromDash">Все логи</button>
+            </div>
+            <div class="recent-events-list" id="recentEventsList">
+              <div class="empty-muted">Событий пока нет.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: SETTINGS ==================== -->
+      <section class="tab-panel" id="panel-settings">
+        <div class="settings-layout">
+          <aside class="settings-nav">
+            <button class="subnav-btn active" data-section="telegram">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 2L11 13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
+              <span>Telegram и доступ</span>
+            </button>
+            <button class="subnav-btn" data-section="notifications">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+              <span>Уведомления</span>
+            </button>
+            <button class="subnav-btn" data-section="vision">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <span>Детект</span>
+            </button>
+            <button class="subnav-btn" data-section="game">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="6" width="20" height="12" rx="2" />
+                <path d="M6 12h4M8 10v4M15 11h.01M18 13h.01" />
+              </svg>
+              <span>Игра и реконнект</span>
+            </button>
+          </aside>
+
+          <div class="settings-body">
+            <div class="settings-scroll">
+              <!-- SUBSECTION 1: TELEGRAM & ACCESS -->
+              <div class="settings-section active" id="section-telegram">
+                <div class="section-heading">Telegram и контроль доступа</div>
+
+                <div class="card form-card">
+                  <div class="field">
+                    <label for="tgBotToken">Bot Token (от @BotFather)</label>
+                    <div class="input-row">
+                      <input type="password" id="tgBotToken" placeholder="123456789:AAH..." autocomplete="off" />
+                      <button class="btn-secondary icon-only" id="toggleTokenVisBtn" title="Показать / скрыть токен">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                      </button>
+                      <button class="btn-accent" id="pairBtn">Привязать</button>
+                    </div>
+                  </div>
+
+                  <div class="toggle-row compact">
+                    <div>
+                      <div class="toggle-title">Упрощённая привязка по /start без кода</div>
+                      <div class="toggle-desc">По умолчанию выключено — требуется одноразовый 6-значный код (60 сек).</div>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="tgSimpleStart" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+
+                  <!-- Live Pairing Panel -->
+                  <div class="pairing-box hidden" id="pairingBox">
+                    <div class="pairing-header">
+                      <span>Ожидание привязки бота <strong id="pairingBotName">@bot</strong></span>
+                      <span class="pairing-timer mono" id="pairingTimer">60 сек</span>
+                    </div>
+                    <div class="pairing-instruction">
+                      Отправьте боту в <strong>личный чат</strong> команду:
+                    </div>
+                    <div class="pairing-cmd-row">
+                      <code class="pairing-code mono" id="pairingCmdText">/start 000000</code>
+                      <button class="btn-secondary" id="copyPairingBtn">Копировать</button>
+                      <button class="btn-secondary" id="cancelPairingBtn">Отмена</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card form-card">
+                  <div class="field-grid-2">
+                    <div class="field">
+                      <label for="tgOwnerId">owner_user_id (только владелец)</label>
+                      <input type="text" id="tgOwnerId" class="mono" placeholder="Например: 123456789" />
+                      <div class="field-hint">Единственный User ID, от которого принимаются команды.</div>
+                    </div>
+                    <div class="field">
+                      <label for="tgAlertChats">alert_chat_ids (чаты тревог)</label>
+                      <input type="text" id="tgAlertChats" class="mono" placeholder="123456789, -1001234567890" />
+                      <div class="field-hint">Через запятую. Из групп команды всегда игнорируются.</div>
+                    </div>
+                  </div>
+
+                  <div class="toggle-row">
+                    <div>
+                      <div class="toggle-title">Разрешить команду /sleep</div>
+                      <div class="toggle-desc">Отправка ПК в сон после /stop. Требует подтверждения /sleep confirm за 30 сек и только в ЛС.</div>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="tgAllowSleep" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+
+                  <div class="inline-actions">
+                    <button class="btn-secondary" id="settingsTestTgBtn">Отправить тест</button>
+                    <span class="muted-note" id="tgBotMetaLabel"></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SUBSECTION 2: NOTIFICATIONS -->
+              <div class="settings-section" id="section-notifications">
+                <div class="section-heading">Уведомления и будильник</div>
+
+                <div class="card form-card">
+                  <div class="field-grid-2">
+                    <div class="field">
+                      <label for="notifCooldown">Cooldown между тревогами (30–300 сек)</label>
+                      <input type="number" id="notifCooldown" min="30" max="300" step="5" />
+                    </div>
+                    <div class="field">
+                      <label for="notifShotMode">Формат скриншота</label>
+                      <select id="notifShotMode">
+                        <option value="full">Весь экран / окно игры</option>
+                        <option value="roi">Только ROI-область</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="toggle-row">
+                    <div>
+                      <div class="toggle-title">Режим «Будильник» при рейде</div>
+                      <div class="toggle-desc">Серия из 3–5 срочных сообщений подряд с паузой 2 сек.</div>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="notifAlarmMode" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+
+                  <div class="field-grid-2">
+                    <div class="field">
+                      <label for="notifAlarmCount">Количество сообщений будильника (3–5)</label>
+                      <input type="number" id="notifAlarmCount" min="3" max="5" step="1" />
+                    </div>
+                    <div class="field">
+                      <label for="notifHeartbeatHours">Интервал Heartbeat (1–24 ч)</label>
+                      <input type="number" id="notifHeartbeatHours" min="1" max="24" step="1" />
+                    </div>
+                  </div>
+
+                  <div class="toggle-row compact">
+                    <div>
+                      <div class="toggle-title">Уведомлять о вылете / кике / зависании</div>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="notifDisconnect" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+
+                  <div class="toggle-row compact">
+                    <div>
+                      <div class="toggle-title">Уведомлять об успешном реконнекте</div>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="notifReconnect" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+
+                  <div class="toggle-row compact">
+                    <div>
+                      <div class="toggle-title">Периодический Heartbeat («Бот работает»)</div>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="notifHeartbeat" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SUBSECTION 3: VISION & CALIBRATION -->
+              <div class="settings-section" id="section-vision">
+                <div class="section-heading">Компьютерное зрение и калибровка</div>
+
+                <div class="card form-card">
+                  <div class="field-grid-3">
+                    <div class="field">
+                      <label for="visInterval">Интервал (1–5 сек)</label>
+                      <input type="number" id="visInterval" min="1" max="5" step="0.5" />
+                    </div>
+                    <div class="field">
+                      <label for="visThreshold">Порог рейда (0.70–0.95)</label>
+                      <input type="number" id="visThreshold" min="0.70" max="0.95" step="0.01" />
+                    </div>
+                    <div class="field">
+                      <label for="visMonitor">Монитор</label>
+                      <input type="number" id="visMonitor" min="1" max="8" step="1" />
+                    </div>
+                  </div>
+
+                  <div class="field-grid-2">
+                    <div class="field">
+                      <label for="visDcThreshold">Порог disconnect.png (0.70–0.95)</label>
+                      <input type="number" id="visDcThreshold" min="0.70" max="0.95" step="0.01" />
+                    </div>
+                    <div class="field">
+                      <label for="visPlayThreshold">Порог play_btn.png (0.70–0.95)</label>
+                      <input type="number" id="visPlayThreshold" min="0.70" max="0.95" step="0.01" />
+                    </div>
+                  </div>
+
+                  <div class="toggle-row compact">
+                    <div>
+                      <div class="toggle-title">Захватывать область окна игры (если найдено)</div>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="visCaptureWindow" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+                </div>
+
+                <!-- ROI Configuration + Live SVG Preview -->
+                <div class="card form-card">
+                  <div class="roi-grid">
+                    <div>
+                      <div class="subcard-title">ROI-зона поиска рейда (% от экрана)</div>
+                      <div class="field-grid-2">
+                        <div class="field">
+                          <label for="roiX1">X от (%)</label>
+                          <input type="number" id="roiX1" min="0" max="95" step="1" />
+                        </div>
+                        <div class="field">
+                          <label for="roiX2">X до (%)</label>
+                          <input type="number" id="roiX2" min="5" max="100" step="1" />
+                        </div>
+                        <div class="field">
+                          <label for="roiY1">Y от (%)</label>
+                          <input type="number" id="roiY1" min="0" max="95" step="1" />
+                        </div>
+                        <div class="field">
+                          <label for="roiY2">Y до (%)</label>
+                          <input type="number" id="roiY2" min="5" max="100" step="1" />
+                        </div>
+                      </div>
+                    </div>
+                    <div class="roi-preview-wrap">
+                      <svg class="roi-svg" viewBox="0 0 160 90" aria-label="Схема ROI">
+                        <rect x="0.5" y="0.5" width="159" height="89" fill="#0D0D10" stroke="#26262F" stroke-width="1" />
+                        <line x1="80" y1="0" x2="80" y2="90" stroke="#1D1D23" stroke-width="1" />
+                        <line x1="0" y1="45" x2="160" y2="45" stroke="#1D1D23" stroke-width="1" />
+                        <rect id="roiPreviewRect" x="40" y="18" width="80" height="36" fill="rgba(255,59,78,0.16)" stroke="#FF3B4E" stroke-width="1.2" />
+                      </svg>
+                      <div class="roi-caption mono" id="roiCaption">X: 25–75% · Y: 20–60%</div>
+                    </div>
+                  </div>
+
+                  <div class="toggle-row compact">
+                    <div>
+                      <div class="toggle-title">HSV цветовая маска</div>
+                      <div class="toggle-desc">Улучшает детект полупрозрачного текста на динамическом фоне.</div>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="visHsvEnabled" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+
+                  <div class="hsv-inputs" id="hsvFieldsBlock">
+                    <div class="field-grid-3">
+                      <div class="field">
+                        <label>H (0–179)</label>
+                        <div class="range-pair">
+                          <input type="number" id="hsvHMin" min="0" max="179" placeholder="0" />
+                          <span>–</span>
+                          <input type="number" id="hsvHMax" min="0" max="179" placeholder="179" />
+                        </div>
+                      </div>
+                      <div class="field">
+                        <label>S (0–255)</label>
+                        <div class="range-pair">
+                          <input type="number" id="hsvSMin" min="0" max="255" placeholder="80" />
+                          <span>–</span>
+                          <input type="number" id="hsvSMax" min="0" max="255" placeholder="255" />
+                        </div>
+                      </div>
+                      <div class="field">
+                        <label>V (0–255)</label>
+                        <div class="range-pair">
+                          <input type="number" id="hsvVMin" min="0" max="255" placeholder="80" />
+                          <span>–</span>
+                          <input type="number" id="hsvVMax" min="0" max="255" placeholder="255" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Templates & Calibration Tests -->
+                <div class="card form-card">
+                  <div class="subcard-head">
+                    <span class="subcard-title">PNG-шаблоны и калибровка</span>
+                    <div class="calib-actions">
+                      <select id="calibTemplateSelect">
+                        <option value="raid_banner">raid_banner.png</option>
+                        <option value="disconnect">disconnect.png</option>
+                        <option value="play_btn">play_btn.png</option>
+                      </select>
+                      <button class="btn-secondary" id="testScreenBtn">Тест на текущем экране</button>
+                      <button class="btn-secondary" id="testFileBtn">Проверить на скриншоте</button>
+                    </div>
+                  </div>
+
+                  <div class="calib-result hidden" id="calibResultBox"></div>
+                  <div class="templates-list" id="templatesList"></div>
+                </div>
+              </div>
+
+              <!-- SUBSECTION 4: GAME & RECONNECT -->
+              <div class="settings-section" id="section-game">
+                <div class="section-heading">Игра, временный пресет и реконнект</div>
+
+                <div class="card form-card">
+                  <div class="field-grid-2">
+                    <div class="field">
+                      <label for="gameLaunchMode">Способ запуска ROB RUN</label>
+                      <select id="gameLaunchMode">
+                        <option value="exe">Исполняемый файл (.exe)</option>
+                        <option value="steam">Steam URI (steam://rungameid/...)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="gameProcessName">Имя процесса игры</label>
+                      <input type="text" id="gameProcessName" placeholder="RobRun.exe" />
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label for="gameExePath">Путь к исполняемому файлу (.exe)</label>
+                    <div class="input-row">
+                      <input type="text" id="gameExePath" placeholder="C:\Games\ROB RUN\RobRun.exe" />
+                      <button class="btn-secondary" id="browseExeBtn">Обзор</button>
+                    </div>
+                  </div>
+
+                  <div class="field-grid-2">
+                    <div class="field">
+                      <label for="gameSteamUri">Steam URI</label>
+                      <input type="text" id="gameSteamUri" class="mono" placeholder="steam://rungameid/..." />
+                    </div>
+                    <div class="field">
+                      <label for="gameWindowTitle">Заголовок окна (подсказка)</label>
+                      <input type="text" id="gameWindowTitle" placeholder="ROB RUN" />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- ConfigGuard Temporary Preset -->
+                <div class="card form-card">
+                  <div class="subcard-title">Временный минимальный пресет и защита конфига</div>
+
+                  <div class="field">
+                    <label for="gameCfgMode">Механизм временных настроек</label>
+                    <select id="gameCfgMode">
+                      <option value="both">Аргументы запуска + подмена файла конфига</option>
+                      <option value="config_file">Только подмена файла конфига (с бэкапом)</option>
+                      <option value="cli_args">Только аргументы командной строки</option>
+                      <option value="none">Не изменять настройки игры</option>
+                    </select>
+                  </div>
+
+                  <div class="field">
+                    <label for="gameConfigPath">Путь к файлу настроек игры (.ini / .json)</label>
+                    <div class="input-row">
+                      <input type="text" id="gameConfigPath" placeholder="%LOCALAPPDATA%\RobRun\...\GameUserSettings.ini" />
+                      <button class="btn-secondary" id="autoFindCfgBtn">Автопоиск</button>
+                      <button class="btn-secondary" id="browseCfgBtn">Обзор</button>
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label for="gameCliArgs">Аргументы запуска (CLI)</label>
+                    <input type="text" id="gameCliArgs" class="mono" />
+                  </div>
+
+                  <div class="field-grid-3">
+                    <div class="field">
+                      <label for="presetWidth">Ширина (px)</label>
+                      <input type="number" id="presetWidth" min="640" max="3840" />
+                    </div>
+                    <div class="field">
+                      <label for="presetHeight">Высота (px)</label>
+                      <input type="number" id="presetHeight" min="480" max="2160" />
+                    </div>
+                    <div class="field">
+                      <label for="presetFps">Лимит FPS (10–15)</label>
+                      <input type="number" id="presetFps" min="10" max="15" />
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label for="gameCustomPreset">Свой файл минимального пресета (опционально)</label>
+                    <div class="input-row">
+                      <input type="text" id="gameCustomPreset" placeholder="Оставьте пустым для автоматического патчинга ключей" />
+                      <button class="btn-secondary" id="browsePresetBtn">Обзор</button>
+                    </div>
+                  </div>
+
+                  <div class="toggle-row compact">
+                    <div>
+                      <div class="toggle-title">Оконный режим (1280×720)</div>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="presetWindowed" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+
+                  <div class="toggle-row compact">
+                    <div>
+                      <div class="toggle-title">Минимальная графика</div>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="presetLowGraphics" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+
+                  <div class="inline-actions">
+                    <button class="btn-secondary" id="settingsRestoreCfgBtn">Восстановить настройки игры</button>
+                  </div>
+                </div>
+
+                <!-- Audio, Reconnect & Anti-AFK -->
+                <div class="card form-card">
+                  <div class="subcard-title">Звук, реконнект и анти-AFK</div>
+
+                  <div class="toggle-row compact">
+                    <div>
+                      <div class="toggle-title">Глушить звук только процесса игры (pycaw)</div>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="gameMuteAudio" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+
+                  <div class="toggle-row compact">
+                    <div>
+                      <div class="toggle-title">Закрывать игру при остановке дежурства</div>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="gameCloseOnStop" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+
+                  <div class="field-grid-3">
+                    <div class="field">
+                      <label for="gameMaxReconnects">Лимит попыток реконнекта</label>
+                      <input type="number" id="gameMaxReconnects" min="1" max="20" />
+                    </div>
+                    <div class="field">
+                      <label for="gameBackoff">Базовая пауза (сек)</label>
+                      <input type="number" id="gameBackoff" min="2" max="60" />
+                    </div>
+                    <div class="field">
+                      <label for="gameHangTimeout">Таймаут зависания (сек)</label>
+                      <input type="number" id="gameHangTimeout" min="5" max="120" />
+                    </div>
+                  </div>
+
+                  <div class="toggle-row compact">
+                    <div>
+                      <div class="toggle-title">Анти-AFK</div>
+                      <div class="toggle-desc">Периодическое микро-действие в окне игры во время дежурства.</div>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="gameAntiAfk" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+
+                  <div class="field-grid-2">
+                    <div class="field">
+                      <label for="gameAntiAfkInterval">Интервал анти-AFK (30–1800 сек)</label>
+                      <input type="number" id="gameAntiAfkInterval" min="30" max="1800" step="10" />
+                    </div>
+                    <div class="field">
+                      <label for="gameAntiAfkKey">Действие анти-AFK</label>
+                      <select id="gameAntiAfkKey">
+                        <option value="space">Клавиша Space</option>
+                        <option value="mouse_nudge">Микро-сдвиг камеры мышью</option>
+                        <option value="a">Клавиша A</option>
+                        <option value="d">Клавиша D</option>
+                        <option value="w">Клавиша W</option>
+                        <option value="s">Клавиша S</option>
+                        <option value="f">Клавиша F</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sticky Save Bar -->
+            <div class="settings-footer">
+              <span class="save-hint" id="settingsDirtyHint">Все изменения сохранены</span>
+              <button class="btn-accent" id="saveSettingsBtn">Сохранить настройки</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: LOGS ==================== -->
+      <section class="tab-panel" id="panel-logs">
+        <div class="logs-layout">
+          <div class="logs-toolbar">
+            <div class="filter-group" id="logFilterGroup">
+              <button class="filter-btn active" data-filter="ALL">Все</button>
+              <button class="filter-btn" data-filter="WARN">Предупреждения</button>
+              <button class="filter-btn" data-filter="SECURITY">Безопасность</button>
+              <button class="filter-btn" data-filter="ERROR">Ошибки</button>
+            </div>
+            <div class="logs-actions">
+              <button class="btn-secondary" id="clearLogsBtn">Очистить</button>
+              <button class="btn-secondary" id="exportLogsBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span>Экспорт .txt</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="logs-stream card" id="logsStream"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast hidden" id="toastBox" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
